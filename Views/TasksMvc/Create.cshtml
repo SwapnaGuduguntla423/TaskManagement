@@ -1,0 +1,37 @@
+﻿@model TaskManagement.Models.TaskItem
+
+<h2>Create Task</h2>
+
+<form asp-controller="TasksMvc" asp-action="Create" method="post">
+    @Html.AntiForgeryToken()
+
+    <div asp-validation-summary="All" style="color:red"></div>
+
+    <div>
+        <label>Title</label><br />
+        <input asp-for="Title" />
+        <span asp-validation-for="Title" style="color:red"></span>
+    </div>
+
+    <br />
+
+    <div>
+        <label>Description</label><br />
+        <textarea asp-for="Description"></textarea>
+    </div>
+
+    <br />
+
+    <div>
+        <label>Status</label><br />
+        <select asp-for="Status">
+            <option value="Pending">Pending</option>
+            <option value="Completed">Completed</option>
+        </select>
+    </div>
+
+    <br />
+
+    <button type="submit">Save</button>
+    <a asp-action="Index">Cancel</a>
+</form>

@@ -19,6 +19,6 @@ namespace TaskManagement.Services
         // Sorting
         Task<IEnumerable<TaskItem>> GetSortedAsync(string sortBy, bool desc);
 
-
+        Task AddAsync(TaskItem task);
     }
 }

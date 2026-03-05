@@ -13,5 +13,9 @@ namespace TaskManagement.DTO
 
         [Required]
         public string Status { get; set; }
+
+        public string Description { get; set; }
+
+        public string AssignedToUserId { get; set; }
     }
 }

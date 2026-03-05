@@ -103,6 +103,12 @@ namespace TaskManagement.Services
 
             return await query.ToListAsync();
         }
+        public async Task AddAsync(TaskItem task)
+        {
+            _context.Tasks.Add(task);
+            await _context.SaveChangesAsync();
+        }
+
 
 
     }

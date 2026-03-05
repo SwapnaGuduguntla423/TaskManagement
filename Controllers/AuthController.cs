@@ -1,53 +1,85 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using TaskManagement.Data;
 using TaskManagement.Models;
 using TaskManagement.DTO;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
-using Microsoft.AspNetCore.Authorization;
+
 namespace TaskManagement.Controllers
 {
     [ApiController]
     [Route("api/auth")]
     public class AuthController : ControllerBase
     {
-        private readonly AppDbContext _context;
+        private readonly UserManager<User> _userManager;
+        private readonly SignInManager<User> _signInManager;
         private readonly IConfiguration _config;
 
-        public AuthController(AppDbContext context, IConfiguration config)
+        public AuthController(UserManager<User> userManager, SignInManager<User> signInManager, IConfiguration config)
         {
-            _context = context;
+            _userManager = userManager;
+            _signInManager = signInManager;
             _config = config;
-
         }
+
+
         [HttpPost("register")]
         public async Task<IActionResult> Register(RegisterDto dto)
         {
-            if (await _context.Users.AnyAsync(u => u.Username == dto.Username))
-                return BadRequest("User already exists");
-
             var user = new User
             {
-                Username = dto.Username,
-                PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password),
-                Role = "User"
+                UserName = dto.Username
             };
-            _context.Users.Add(user);
-            await _context.SaveChangesAsync();
 
-            return Ok("Users registered successfully");
+            var result = await _userManager.CreateAsync(user, dto.Password);
+
+            if (!result.Succeeded)
+                return BadRequest(result.Errors);
+
+            await _userManager.AddToRoleAsync(user, "User");
+
+            return Ok("User registered");
         }
-        private string GenerateToken(User user)
+
+        [HttpPost("login")]
+        public async Task<IActionResult> Login(LoginDto dto)
         {
-            var claims = new[]
+            var user = await _userManager.FindByNameAsync(dto.Username);
+
+            if (user == null)
+                return Unauthorized("Invalid username");
+
+            var result = await _signInManager.CheckPasswordSignInAsync(user, dto.Password, false);
+
+            if (!result.Succeeded)
+                return Unauthorized("Invalid password");
+
+            var roles = await _userManager.GetRolesAsync(user);
+
+            var token = GenerateToken(user, roles);
+
+            Response.Cookies.Append("jwt", token);
+
+            return Ok(new { token });
+        }
+
+
+
+
+        private string GenerateToken(User user, IList<string> roles)
+        {
+            var claims = new List<Claim>
+    {
+        new Claim(ClaimTypes.NameIdentifier, user.Id),
+        new Claim(ClaimTypes.Name, user.UserName)
+    };
+
+            foreach (var role in roles)
             {
-                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-                new Claim(ClaimTypes.Name, user.Username),
-                new Claim(ClaimTypes.Role, user.Role)
-            };
+                claims.Add(new Claim(ClaimTypes.Role, role));
+            }
 
             var key = new SymmetricSecurityKey(
                 Encoding.UTF8.GetBytes(_config["Jwt:Key"])
@@ -68,21 +100,6 @@ namespace TaskManagement.Controllers
             return new JwtSecurityTokenHandler().WriteToken(token);
         }
 
-        [HttpPost("login")]
-        public async Task<IActionResult> Login(LoginDto dto)
-        {
-            var user = await _context.Users
-                .FirstOrDefaultAsync(u => u.Username == dto.Username);
-
-            if (user == null ||
-                !BCrypt.Net.BCrypt.Verify(dto.Password, user.PasswordHash))
-                return Unauthorized("Invalid credentials");
-
-            var token = GenerateToken(user);
-
-            return Ok(new { token });
-        }
-       
-
     }
 }
+

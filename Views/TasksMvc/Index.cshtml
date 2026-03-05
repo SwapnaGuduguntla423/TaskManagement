@@ -1,19 +1,39 @@
 ﻿@model IEnumerable<TaskManagement.Models.TaskItem>
 
-<h1>Tasks (Admin)</h1>
-
+<h1>Tasks (@(User.IsInRole("Admin") ? "Admin" : "User"))</h1>
+@if (User.IsInRole("Admin"))
+{
+    <p>
+        <a asp-controller="TasksMvc" asp-action="Create">
+            Create New Task
+        </a>
+    </p>
+}
 <table border="1" cellpadding="5">
     <tr>
         <th>Id</th>
         <th>Title</th>
         <th>Status</th>
+        <th>Actions</th>
     </tr>
-
+   
     @foreach (var task in Model)
     {
         <tr>
             <td>@task.Id</td>
             <td>@task.Title</td>
+            <td>@task.Status</td>
+            <td>
+                @if (User.IsInRole("Admin"))
+                {
+                    <a asp-action="Edit" asp-route-id="@task.Id">Edit</a>
+                    <span> | </span>
+                    <a asp-action="Delete" asp-route-id="@task.Id">Delete</a>
+                }
+            </td>
+         
+
+
         </tr>
     }
 </table>
